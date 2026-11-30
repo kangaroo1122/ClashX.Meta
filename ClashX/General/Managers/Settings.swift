@@ -48,8 +48,17 @@ enum Settings {
     @UserDefault("disableSSIDList", defaultValue: [])
     static var disableSSIDList: [String]
 
-    @UserDefault("enableIPV6", defaultValue: false)
-    static var enableIPV6: Bool
+    /// Migrate the previously functional TUN preference, not the unused General switch.
+    static var enableIPV6: Bool {
+        get {
+            let defaults = UserDefaults.standard
+            if let saved = defaults.object(forKey: "unifiedIPv6Enabled") as? Bool { return saved }
+            let enabled = defaults.bool(forKey: "tunIPv6Enabled")
+            defaults.set(enabled, forKey: "unifiedIPv6Enabled")
+            return enabled
+        }
+        set { UserDefaults.standard.set(newValue, forKey: "unifiedIPv6Enabled") }
+    }
 
     static let apiSecretKey = "api-secret"
 

@@ -8,6 +8,7 @@
 
 import Cocoa
 import RxSwift
+import Combine
 
 class GeneralSettingViewController: NSViewController {
     @IBOutlet var ignoreListTextView: NSTextView!
@@ -28,6 +29,7 @@ class GeneralSettingViewController: NSViewController {
     @IBOutlet var ipv6Button: NSButton!
     @IBOutlet var speedTestUrlField: NSTextField!
 
+    private var ipv6Observation: AnyCancellable?
     var disposeBag = DisposeBag()
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -73,10 +75,13 @@ class GeneralSettingViewController: NSViewController {
             Settings.disableNoti = $0
         }.disposed(by: disposeBag)
 
-        ipv6Button.state = Settings.enableIPV6 ? .on : .off
-        ipv6Button.rx.state.map { $0 == .on }.subscribe {
-            Settings.enableIPV6 = $0
-        }.disposed(by: disposeBag)
+        ipv6Button.target = self
+        ipv6Button.action = #selector(changeIPv6(_:))
+        ipv6Button.toolTip = NSLocalizedString("Controls global, DNS and TUN IPv6 for local configurations. Overrides profile IPv6 settings without changing the original file.", comment: "")
+        refreshIPv6Control()
+        ipv6Observation = TunStackSettings.shared.objectWillChange.sink { [weak self] _ in
+            DispatchQueue.main.async { [weak self] in self?.refreshIPv6Control() }
+        }
 
         if Settings.proxyPort > 0 {
             proxyPortTextField.stringValue = "\(Settings.proxyPort)"
@@ -123,6 +128,29 @@ class GeneralSettingViewController: NSViewController {
 		apiSecretTextField.isEnabled = false
 		
 		allowApiLanUsageSwitcher.isEnabled = false
+    }
+
+    private func refreshIPv6Control() {
+        let settings = TunStackSettings.shared
+        ipv6Button.state = settings.ipv6Enabled ? .on : .off
+        ipv6Button.isEnabled = settings.canEdit
+    }
+
+    @objc private func changeIPv6(_ sender: NSButton) {
+        let enabled = sender.state == .on
+        sender.isEnabled = false
+        Task { @MainActor [weak self] in
+            let settings = TunStackSettings.shared
+            await settings.setIPv6Enabled(enabled)
+            guard let self else { return }
+            self.refreshIPv6Control()
+            if let error = settings.errorMessage {
+                let alert = NSAlert()
+                alert.messageText = NSLocalizedString("Unable to apply IPv6 setting.", comment: "")
+                alert.informativeText = error
+                if let window = self.view.window { alert.beginSheetModal(for: window) }
+            }
+        }
     }
 
     override func viewDidAppear() {

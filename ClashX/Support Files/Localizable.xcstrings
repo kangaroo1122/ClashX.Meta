@@ -1,6 +1,75 @@
 {
   "sourceLanguage": "en",
   "strings": {
+  "Controls global, DNS and TUN IPv6 for local configurations. Overrides profile IPv6 settings without changing the original file.": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Controls global, DNS and TUN IPv6 for local configurations. Overrides profile IPv6 settings without changing the original file."
+        }
+      },
+      "zh-Hans": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "统一控制本地配置的全局、DNS 和 TUN IPv6。覆盖配置中的 IPv6 设置，不修改原文件。"
+        }
+      },
+      "zh-Hant": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "統一控制本機設定的全域、DNS 和 TUN IPv6。覆寫設定中的 IPv6 選項，不修改原始檔案。"
+        }
+      }
+    }
+  },
+  "Unable to apply IPv6 setting.": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Unable to apply IPv6 setting."
+        }
+      },
+      "zh-Hans": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "无法应用 IPv6 设置。"
+        }
+      },
+      "zh-Hant": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "無法套用 IPv6 設定。"
+        }
+      }
+    }
+  },
+  "The core did not apply the IPv6 setting.": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "The core did not apply the IPv6 setting."
+        }
+      },
+      "zh-Hans": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "内核未应用 IPv6 设置。"
+        }
+      },
+      "zh-Hant": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "核心未套用 IPv6 設定。"
+        }
+      }
+    }
+  },
   "Close All Filtered Connections": {
     "extractionState": "manual",
     "localizations": {

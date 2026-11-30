@@ -54,9 +54,9 @@ for local builds, this value lives in `ClashX/Info.plist`. Use increasing numeri
 
 The default configuration directory is `$HOME/.config/clash.meta`
 
-TUN defaults to the System stack. Existing explicit stack selections are preserved, and other stacks or “Follow configuration” remain available in Meta settings. The separate TUN IPv6 toggle defaults to off (`tun.inet6-address: []`), matching the observed IPv4-only ClashX Pro setup. Enabling it assigns a TUN IPv6 address, subject to the core global IPv6 setting. Changes reload the configuration while preserving TUN enablement and roll back on failure. This does not disable macOS IPv6 or override profile DNS settings. Quit the old app before launching the update and re-enabling TUN to release the old interface and routes.
+TUN defaults to the System stack; existing explicit selections are preserved. Other stacks and “Follow configuration” remain available in Meta settings. General → Enable IPv6 now controls global IPv6, DNS IPv6 resolution and the TUN IPv6 address together. It defaults to off and migrates the previous TUN IPv6 choice. Changes apply immediately to a running local core, preserve TUN enablement and roll back on failure; when stopped, the choice is saved for the next start. The setting overrides profile IPv6 options without modifying the original file or macOS IPv6. Disabled DNS remains disabled.
 
-When a locally loaded configuration (including a remote subscription) has no `dns` field at all, the app adds the following DNS settings to the temporary runtime configuration, leaving the source file unchanged. An existing `dns` field is preserved as-is, including an explicitly disabled section, an empty mapping or `null`; its fields are not merged or overwritten:
+When a locally loaded configuration (including a remote subscription) has no `dns` field at all, the app adds the following DNS settings to the temporary runtime configuration, leaving the source file unchanged. Existing DNS settings are retained, except that `dns.ipv6` in a DNS mapping follows the General IPv6 switch. Explicitly disabled DNS and `null` remain disabled. The fallback below shows IPv6 switched off:
 
 ```yaml
 dns:
@@ -68,7 +68,7 @@ dns:
     - https://dns.alidns.com/dns-query
 ```
 
-Edit these nameserver addresses under Settings → Meta → DNS Override (one DNS-over-HTTPS URL per line), then click “Save DNS Settings”. They take effect the next time a local configuration is loaded. “Restore Defaults” also sets DNS 1 to `8.8.8.8`, clears DNS 2 and restores the default DNS override address; you still need to save. It does not change the TUN stack or IPv6 toggle. Existing DNS configuration is unaffected.
+Edit these nameserver addresses under Settings → Meta → DNS Override (one DNS-over-HTTPS URL per line), then click “Save DNS Settings”. They take effect the next time a local configuration is loaded. “Restore Defaults” also sets DNS 1 to `8.8.8.8`, clears DNS 2 and restores the default DNS override address; you still need to save. It does not change the TUN stack or IPv6 toggle. Existing DNS server settings are unaffected; the General IPv6 switch controls `dns.ipv6`.
 
 The default configuration file name is `config.yaml`. You can use your custom config name and switch config in the menu `Config` section.
 

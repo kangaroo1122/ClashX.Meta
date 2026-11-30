@@ -117,7 +117,7 @@
                                                     <subviews>
                                                         <button verticalHuggingPriority="1000" translatesAutoresizingMaskIntoConstraints="NO" id="buf-aL-Tkl">
                                                             <rect key="frame" x="0.0" y="84" width="94" height="16"/>
-                                                            <buttonCell key="cell" type="check" title="Enable IPv6" bezelStyle="regularSquare" imagePosition="left" enabled="NO" state="on" inset="2" id="KRm-2U-T4s">
+                                                            <buttonCell key="cell" type="check" title="Enable IPv6" bezelStyle="regularSquare" imagePosition="left" inset="2" id="KRm-2U-T4s">
                                                                 <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
                                                                 <font key="font" metaFont="system"/>
                                                             </buttonCell>

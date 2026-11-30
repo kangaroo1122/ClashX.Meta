@@ -97,11 +97,6 @@ final class ConfigOverride {
         return intent.tunOverridden ? intent.tunEnabled : nil
     }
 
-    var tunIPv6Enabled: Bool {
-        get { UserDefaults.standard.bool(forKey: "tunIPv6Enabled") }
-        set { UserDefaults.standard.set(newValue, forKey: "tunIPv6Enabled") }
-    }
-
     var tunStack: TunStack {
         get {
             guard let saved = UserDefaults.standard.string(forKey: "overrideTunStack") else { return .system }
@@ -170,7 +165,7 @@ final class ConfigOverride {
     }
 
     @MainActor
-    func composeConfig(configName: String, stack: TunStack? = nil, tunEnabled: Bool? = nil, tunIPv6: Bool? = nil, custom: CustomProxyConfiguration? = nil, personal: PersonalNodeConfiguration? = nil) async -> String? {
+    func composeConfig(configName: String, stack: TunStack? = nil, tunEnabled: Bool? = nil, ipv6: Bool? = nil, custom: CustomProxyConfiguration? = nil, personal: PersonalNodeConfiguration? = nil) async -> String? {
         compositionError = nil
         guard let configPath = await ApiRequest.findConfigPath(configName: configName),
               let yamlString = readFileString(configPath),
@@ -190,7 +185,7 @@ final class ConfigOverride {
             compositionError = error.localizedDescription
             return nil
         }
-        applyOverrides(&yaml, stack: stack, tunIPv6: tunIPv6)
+        applyOverrides(&yaml, stack: stack, ipv6: ipv6)
         if let tunEnabled {
             yaml["tun"]!["enable"] = .init("\(tunEnabled)")
         }
@@ -204,7 +199,7 @@ final class ConfigOverride {
     }
 
     @MainActor
-    func applyOverrides(_ yaml: inout Node, stack: TunStack? = nil, tunIPv6: Bool? = nil) {
+    func applyOverrides(_ yaml: inout Node, stack: TunStack? = nil, ipv6: Bool? = nil) {
         if let allowLan = allowLan {
             yaml["allow-lan"] = .init("\(allowLan)")
         }
@@ -212,8 +207,14 @@ final class ConfigOverride {
         yaml["log-level"] = .init(logLevel.rawValue)
 
         applyDNSFallback(&yaml)
+        let ipv6Enabled = ipv6 ?? Settings.enableIPV6
+        yaml["ipv6"] = .init("\(ipv6Enabled)")
+        // Preserve DNS enablement and null sections; override IPv6 only in a mapping.
+        if yaml["dns"]?.mapping != nil {
+            yaml["dns"]!["ipv6"] = .init("\(ipv6Enabled)")
+        }
         applySnifferOverride(&yaml)
-        applyTunOverride(&yaml, ipv6: tunIPv6 ?? tunIPv6Enabled)
+        applyTunOverride(&yaml, ipv6: ipv6Enabled)
         let selectedStack = stack ?? tunStack
         if selectedStack != .followConfig {
             yaml["tun"]!["stack"] = .init(selectedStack.rawValue)
@@ -278,8 +279,7 @@ final class ConfigOverride {
                 ],
             ]
         }
-        // Explicitly opt in to TUN IPv6 instead of inheriting Mihomo's default.
-        // The core's global IPv6 setting still applies.
+        // The unified preference controls global, DNS and TUN IPv6 together.
         yaml["tun"]!["inet6-address"] = ipv6
             ? ["fdfe:dcba:9876::1/126"]
             : .sequence(.init([]))
@@ -298,7 +298,7 @@ final class TunStackSettings: ObservableObject {
     nonisolated static let remoteControlChanged = Notification.Name("TunStackRemoteControlChanged")
 
     @Published private(set) var selection = ConfigOverride.shared.tunStack
-    @Published private(set) var ipv6Enabled = ConfigOverride.shared.tunIPv6Enabled
+    @Published private(set) var ipv6Enabled = Settings.enableIPV6
     @Published private(set) var isApplying = false
     @Published private(set) var isRemote = RemoteControlManager.selectConfig != nil
     @Published private(set) var currentStack: String?
@@ -355,7 +355,7 @@ final class TunStackSettings: ObservableObject {
         guard kernelReady else {
             ConfigOverride.shared.tunStack = stack
             selection = stack
-            ConfigOverride.shared.tunIPv6Enabled = ipv6
+            Settings.enableIPV6 = ipv6
             ipv6Enabled = ipv6
             return
         }
@@ -376,7 +376,7 @@ final class TunStackSettings: ObservableObject {
         defer {
             if let rollbackPath { ConfigOverride.shared.discardPreparedConfig(path: rollbackPath) }
         }
-        guard let path = await ConfigOverride.shared.composeConfig(configName: name, stack: stack, tunEnabled: current.tun.enable, tunIPv6: ipv6) else {
+        guard let path = await ConfigOverride.shared.composeConfig(configName: name, stack: stack, tunEnabled: current.tun.enable, ipv6: ipv6) else {
             errorMessage = NSLocalizedString("Unable to prepare TUN configuration.", comment: "")
             return
         }
@@ -415,10 +415,9 @@ final class TunStackSettings: ObservableObject {
                     applyError = NSLocalizedString("Unable to verify the TUN configuration.", comment: "")
                 } else {
                     let hasIPv6Address = !(applied.tun.inet6Address ?? []).isEmpty
-                    // Global IPv6 may suppress an enabled TUN IPv6 preference.
-                    // Turning the preference off must always remove TUN IPv6.
-                    if (!ipv6 && hasIPv6Address) || (ipv6 && applied.ipv6 && !hasIPv6Address) {
-                        applyError = NSLocalizedString("The core did not apply the TUN IPv6 setting.", comment: "")
+                    if applied.ipv6 != ipv6 || (!ipv6 && hasIPv6Address)
+                        || (ipv6 && applied.tun.enable && !hasIPv6Address) {
+                        applyError = NSLocalizedString("The core did not apply the IPv6 setting.", comment: "")
                     }
                 }
             } else if stillCurrent() {
@@ -443,7 +442,7 @@ final class TunStackSettings: ObservableObject {
 
         ConfigOverride.shared.tunStack = stack
         selection = stack
-        ConfigOverride.shared.tunIPv6Enabled = ipv6
+        Settings.enableIPV6 = ipv6
         ipv6Enabled = ipv6
         if stillCurrent() {
             await ConfigReloadManager.shared.handleClashConfigUpdated(preserveProxyState: true)
