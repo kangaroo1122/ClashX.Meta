@@ -148,7 +148,9 @@ class GeneralSettingViewController: NSViewController {
                 let alert = NSAlert()
                 alert.messageText = NSLocalizedString("Unable to apply IPv6 setting.", comment: "")
                 alert.informativeText = error
-                if let window = self.view.window { alert.beginSheetModal(for: window) }
+                if let window = self.view.window {
+                    _ = await alert.beginSheetModal(for: window)
+                }
             }
         }
     }
